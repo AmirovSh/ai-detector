@@ -11,5 +11,8 @@
 *.p12
 *.pfx
 *.zip
+.venv/
+__pycache__/
+*.py[cod]
 ai-key.txt
 password.txt

@@ -9,7 +9,11 @@ A lightweight Go service for detecting Gumbel watermarks in text and documents g
 - Local text extraction from DOCX, PPTX and XLSX, including tables and supported presentation objects.
 - Stateless detection with a configurable token limit and watermark key.
 - Optional integration with an authenticated reverse proxy.
-- Go standard library only. A running vLLM tokenizer endpoint is required for detection.
+- Go standard library only. Detection requires a tokenizer endpoint implementing the vLLM tokenization API.
+
+## Try it locally
+
+The [local demo](examples/README.md) runs a compatible tokenizer endpoint with the public Qwen2.5-Coder-0.5B model and generates both marked and unmarked text using the same watermark key. It sends both samples to the Go detector and prints their scores. The demo runs on CPU or CUDA and needs no existing vLLM server.
 
 ## Quick start
 
@@ -122,7 +126,7 @@ go vet ./...
 go build -o bin/watermark-detector .
 ```
 
-The tests include compatibility vectors, HTTP requests against a mock tokenizer, proxy authentication and file extraction. For a Linux AMD64 binary, run `bash build-linux-amd64.sh`.
+The tests include compatibility vectors, HTTP requests against a mock tokenizer, proxy authentication and file extraction. Run `python -m unittest discover -s examples -p 'test_*.py'` to verify the local demo's PRF against the same compatibility vectors. For a Linux AMD64 binary, run `bash build-linux-amd64.sh`.
 
 ## Third-party attribution
 
