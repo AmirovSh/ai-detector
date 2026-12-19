@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="color-scheme" content="light">
+    <title>Анализ ИИ-контента</title>
+    <link rel="stylesheet" href="/app.css">
+    <script src="/app.js" defer></script>
+</head>
+<body>
+    <header class="topbar">
+        <div class="frame topbar-content">
+            <a class="app-name" href="/">
+                <span class="brand-mark" aria-hidden="true"></span>
+                Анализ ИИ-контента
+            </a>
+            <a class="help-link" href="#help-title">Справка</a>
+        </div>
+    </header>
+
+    <main class="frame">
+        <div class="page-heading">
+            <h1>Проверка метки</h1>
+            <p>Вставьте текст или загрузите файл, чтобы проверить метку выбранной модели.</p>
+        </div>
+        <div class="workspace" id="workspace">
+            <form id="detector-form" class="panel input-panel" method="post" action="/api/detect"
+                aria-labelledby="input-title" novalidate>
+                <h2 id="input-title">Материал для проверки</h2>
+                <div class="settings">
+                    <fieldset class="model-setting">
+                        <legend>Модель</legend>
+                        {{if .Models}}
+                        <input id="model" type="hidden" name="model" value="{{.Model}}">
+                        <details class="model-picker" id="model-picker">
+                            <summary class="model-summary" aria-describedby="models-status">
+                                <span class="model-name">{{if .Model}}{{.Model}}{{else}}Выберите модель{{end}}</span>
+                                <span class="model-error" role="status"></span>
+                            </summary>
+                            <div class="model-options">
+                                {{range .Models}}
+                                <button class="model-option" type="button" value="{{.}}" aria-pressed="{{eq . $.Model}}">
+                                    <span class="model-name">{{.}}</span>
+                                    <span class="model-error"></span>
+                                </button>
+                                {{end}}
+                            </div>
+                        </details>
+                        <p id="models-status" class="model-status" role="status"></p>
+                        {{else}}
+                        <p class="model-status">Нет моделей для проверки.</p>
+                        {{end}}
+                    </fieldset>
+                    <div class="threshold-setting">
+                        <label for="threshold-input">Порог p-value</label>
+                        <input id="threshold-input" type="number" min="0" max="1" step="0.01"
+                            value="{{.Threshold}}" lang="en" inputmode="decimal" autocomplete="off">
+                    </div>
+                </div>
+                <fieldset class="source-choice">
+                    <legend class="sr-only">Источник материала</legend>
+                    <label><input class="sr-only" type="radio" name="source" value="text" checked aria-controls="text-pane"><span>Текст</span></label>
+                    <label><input id="source-file" class="sr-only" type="radio" name="source" value="file" aria-controls="file-pane"><span>Файл</span></label>
+                </fieldset>
+                <div id="text-pane">
+                    <label class="sr-only" for="text">Текст для проверки</label>
+                    <div class="text-editor">
+                        <textarea id="text" name="text" spellcheck="false" autocomplete="off"
+                            placeholder="Вставьте сюда текст или код"></textarea>
+                        <span id="resize-text" class="resize-grip" aria-hidden="true"></span>
+                    </div>
+                </div>
+                <div id="file-pane" class="file-setting" hidden>
+                    <span class="file-mark" aria-hidden="true"></span>
+                    <p id="file-formats">Word, PowerPoint, Excel и текстовые файлы в UTF‑8 до 16 МиБ.</p>
+                    <div class="file-controls">
+                        <input id="file" class="sr-only" type="file" name="file" aria-describedby="file-formats"
+                            accept=".docx,.pptx,.xlsx,.txt,.md,.csv,.tsv,.log,.json,.xml,.yaml,.yml">
+                        <label for="file" class="choose-file">Выбрать файл</label>
+                        <button id="remove-file" type="button" hidden>Убрать файл</button>
+                    </div>
+                    <p id="file-name" role="status"></p>
+                    <p class="file-types">DOCX, PPTX, XLSX, TXT, MD, CSV, TSV, LOG, JSON, XML, YAML</p>
+                </div>
+                <div class="actions">
+                    <button id="submit" type="submit">Проверить</button>
+                </div>
+            </form>
+
+            <section id="result" class="panel result-panel" aria-labelledby="result-title">
+                <h2 id="result-title">Результат</h2>
+                <div id="result-body" class="result-body" data-state="empty">
+                    <div class="result-illustration" aria-hidden="true"><span></span></div>
+                    <p id="status" class="status" role="status">Здесь появится результат проверки.</p>
+                    <dl id="metrics" hidden>
+                        <div class="metric-primary"><dt>p-value</dt><dd id="p-value"></dd></div>
+                        <div class="metric-primary"><dt>Порог p-value</dt><dd id="threshold"></dd></div>
+                        <div><dt>Модель</dt><dd id="result-model"></dd></div>
+                        <div><dt>Оценка Gumbel</dt><dd id="score"></dd></div>
+                        <div><dt>Токенов в тексте</dt><dd id="text-tokens"></dd></div>
+                        <div><dt>Токенов учтено</dt><dd id="scored-tokens"></dd></div>
+                        <div><dt>Время проверки</dt><dd id="elapsed"></dd></div>
+                    </dl>
+                </div>
+            </section>
+        </div>
+
+        <section class="panel help-panel" aria-labelledby="help-title">
+            <h2 id="help-title">Справка по проверке метки</h2>
+            <div class="help-columns">
+                <section aria-labelledby="help-process">
+                    <h3 id="help-process">Как проходит проверка</h3>
+                    <dl class="help-list">
+                        <div>
+                            <dt>Текст делится на токены</dt>
+                            <dd>Токенайзер выбранной модели разбивает текст на небольшие части. Это могут быть слова, части слов или знаки.</dd>
+                        </div>
+                        <div>
+                            <dt>Сервис считает баллы</dt>
+                            <dd>Балл зависит от текущего токена, предыдущих токенов и ключа метки.
+                                Если одна и та же последовательность предыдущих токенов повторяется, она учитывается один раз.</dd>
+                        </div>
+                        <div>
+                            <dt>Результат сравнивается с порогом</dt>
+                            <dd>Если p-value не выше порога, сервис показывает «Метка обнаружена».
+                                Когда поле порога пустое, используется <strong>{{.Threshold}}</strong>.</dd>
+                        </div>
+                    </dl>
+                </section>
+                <section aria-labelledby="help-metrics">
+                    <h3 id="help-metrics">Как читать результат</h3>
+                    <dl class="help-list">
+                        <div>
+                            <dt>p-value</dt>
+                            <dd>Как часто текст без метки мог бы набрать столько же баллов или больше. Чем меньше число, тем заметнее сигнал метки.</dd>
+                        </div>
+                        <div>
+                            <dt>Оценка метки</dt>
+                            <dd>Сумма баллов за все токены, которые вошли в расчёт. По этой сумме и числу учтённых токенов сервис вычисляет p-value.</dd>
+                        </div>
+                        <div>
+                            <dt>Токенов в тексте и токенов учтено</dt>
+                            <dd>Сколько частей получилось при разбиении текста и сколько из них сервис использовал для оценки.</dd>
+                        </div>
+                        <div>
+                            <dt>Время проверки</dt>
+                            <dd>Сколько миллисекунд ушло на разбиение текста и подсчёт баллов.</dd>
+                        </div>
+                    </dl>
+                </section>
+            </div>
+            <p class="help-note">Сервис ищет конкретную метку. ИИ может сгенерировать текст и без неё.</p>
+        </section>
+    </main>
+</body>
+</html>

@@ -1,0 +1,15 @@
+/watermark-detector
+/bin/
+*.exe
+*.exe~
+*.log
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.zip
+ai-key.txt
+password.txt
